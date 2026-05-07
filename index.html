@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CricPro App</title>
+    <style>
+        :root { --neon: #00ff88; --sky: #0ea5e9; --bg: #05080f; --card: #111827; --wkt: #ff4757; }
+        * { box-sizing: border-box; font-family: sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: white; margin: 0; padding: 15px; height: 100vh; overflow: hidden; }
+        .card { background: var(--card); border-radius: 25px; padding: 20px; text-align: center; border: 1px solid rgba(255,255,255,0.1); }
+        .score-big { font-size: 5rem; font-weight: 900; color: var(--neon); line-height: 1; }
+        input.edit { background: rgba(255,255,255,0.05); border: 1px solid var(--sky); color: white; padding: 8px; border-radius: 10px; width: 120px; text-align: center; font-weight: bold; }
+        .player-box { display: flex; justify-content: space-between; padding: 15px; background: #1e293b; border-radius: 18px; margin-top: 12px; border-left: 6px solid transparent; }
+        .on-strike { border-left-color: var(--neon); background: rgba(0, 255, 136, 0.1); }
+        #wktMenu { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.95); z-index: 1000; flex-direction: column; justify-content: center; align-items: center; }
+        .w-btn { width: 85%; padding: 18px; margin: 8px; border-radius: 20px; border: none; font-weight: 900; font-size: 1.2rem; cursor: pointer; color: black; background: white; }
+        .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
+        .k { background: #1e293b; color: white; border: none; padding: 22px 0; border-radius: 18px; font-weight: 900; font-size: 1.5rem; box-shadow: 0 5px 0 #000; }
+        .k:active { transform: translateY(3px); box-shadow: none; }
+        .nb-active { background: #f59e0b !important; color: #000; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="score-big"><span id="runs">0</span>/<span id="wkts">0</span></div>
+        <div style="display: flex; justify-content: space-around; color: #94a3b8; font-weight: 900;">
+            <span>OVER: <span id="overs">0.0</span></span>
+            <span>CRR: <span id="crr">0.0</span></span>
+        </div>
+        <div style="margin-top: 15px;">
+            <input type="text" id="bw-name" class="edit" value="Shafqat">
+            <div id="bw-stat" style="font-size: 14px; margin-top: 5px; font-weight: bold;">0-0 (0.0)</div>
+        </div>
+    </div>
+    <div id="p1" class="player-box on-strike"><input type="text" class="edit" value="Faisal"><span id="s1" style="color: var(--sky); font-weight: 900;">0(0)</span></div>
+    <div id="p2" class="player-box"><input type="text" class="edit" value="Ali"><span id="s2" style="color: var(--sky); font-weight: 900;">0(0)</span></div>
+    <div class="grid">
+        <button class="k" onclick="add(0)">0</button><button class="k" onclick="add(1)">1</button><button class="k" onclick="add(2)">2</button><button class="k" onclick="add(3)">3</button>
+        <button class="k" onclick="add(4)" style="color:var(--sky)">4</button><button class="k" onclick="add(6)" style="color:var(--neon)">6</button>
+        <button class="k" id="nbBtn" onclick="toggleNB()">NB</button><button class="k" onclick="undo()" style="background:#475569">←</button>
+        <button class="k" onclick="openWkt()" style="background:var(--wkt); grid-column: span 4; margin-top:5px;">WICKET</button>
+    </div>
+    <div id="wktMenu">
+        <h2 style="color:var(--wkt)">OUT TYPE?</h2>
+        <button class="w-btn" onclick="applyWkt('Bold')">BOLD</button><button class="w-btn" onclick="applyWkt('Caught')">CAUGHT</button>
+        <button class="w-btn" onclick="applyWkt('Run Out')">RUN OUT</button><button class="w-btn" onclick="applyWkt('Stumped')">STUMPED</button>
+        <button class="w-btn" style="background:#334155; color:white;" onclick="closeWkt()">CANCEL</button>
+    </div>
+    <script>
+        let s = { r:0, w:0, b:0, p1r:0, p1b:0, p2r:0, p2b:0, bwr:0, bwb:0, bww:0, strike:1, nb: false, hist: [] };
+        function toggleNB() { s.nb = !s.nb; document.getElementById('nbBtn').classList.toggle('nb-active'); }
+        function add(n) {
+            save(); let xtra = s.nb ? 1 : 0; s.r += (n + xtra); s.bwr += (n + xtra);
+            if (s.strike === 1) { s.p1r += n; if(!s.nb) s.p1b++; } else { s.p2r += n; if(!s.nb) s.p2b++; }
+            if (!s.nb) { s.b++; s.bwb++; if (n % 2 !== 0) swap(); if (s.b % 6 === 0) { swap(); newOver(); } }
+            else { if (n % 2 !== 0) swap(); s.nb = false; document.getElementById('nbBtn').classList.remove('nb-active'); }
+            ui();
+        }
+        function swap() { s.strike = (s.strike === 1) ? 2 : 1; }
+        function newOver() { alert("OVER DONE!"); document.getElementById('bw-name').value = ""; s.bwb = 0; s.bwr = 0; s.bww = 0; }
+        function openWkt() { document.getElementById('wktMenu').style.display='flex'; }
+        function closeWkt() { document.getElementById('wktMenu').style.display='none'; }
+        function applyWkt(t) { if (s.nb && t !== 'Run Out') { alert("Only Run Out on NB!"); return; } save(); s.w++; s.bww++; if (!s.nb) { s.b++; s.bwb++; if (s.strike === 1) s.p1b++; else s.p2b++; if (s.b % 6 === 0) { swap(); newOver(); } } closeWkt(); ui(); }
+        function ui() {
+            document.getElementById('runs').innerText = s.r; document.getElementById('wkts').innerText = s.w;
+            document.getElementById('overs').innerText = Math.floor(s.b/6) + "." + (s.b % 6);
+            document.getElementById('s1').innerText = s.p1r + "(" + s.p1b + ")"; document.getElementById('s2').innerText = s.p2r + "(" + s.p2b + ")";
+            document.getElementById('bw-stat').innerText = s.bwr + "-" + s.bww + " (" + (Math.floor(s.bwb/6) + "." + (s.bwb%6)) + ")";
+            document.getElementById('p1').className = (s.strike === 1) ? "player-box on-strike" : "player-box";
+            document.getElementById('p2').className = (s.strike === 2) ? "player-box on-strike" : "player-box";
+            document.getElementById('crr').innerText = (s.r / (s.b/6 || 1)).toFixed(1);
+        }
+        function save() { s.hist.push(JSON.stringify(s)); }
+        function undo() { if(s.hist.length > 0) { s = JSON.parse(s.hist.pop()); ui(); } }
+    </script>
+</body>
+</html>
